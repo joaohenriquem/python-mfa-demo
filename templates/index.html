@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo MFA em Python</title>
+  <style>
+    :root {
+      --bg: #f3efe6;
+      --panel: #fffaf2;
+      --ink: #18230f;
+      --muted: #5d6b53;
+      --accent: #2f6f4f;
+      --accent-2: #d7a84a;
+      --border: #d8cfbf;
+      --danger: #9f2f2f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(215, 168, 74, 0.20), transparent 25%),
+        linear-gradient(135deg, #f6f1e7 0%, #ebe3d4 100%);
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(47, 111, 79, 0.10), rgba(255, 250, 242, 0.92));
+      box-shadow: 0 20px 60px rgba(24, 35, 15, 0.08);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: rgba(255, 250, 242, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(24, 35, 15, 0.07);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 1.2rem;
+    }
+
+    .card p {
+      margin-top: 0;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #c8bea9;
+      border-radius: 12px;
+      background: #fffefb;
+      font-size: 0.98rem;
+    }
+
+    button {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      filter: brightness(1.05);
+    }
+
+    .secondary {
+      background: #7d8d73;
+    }
+
+    .result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: #f7f2e7;
+      border: 1px dashed #c9bda8;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, monospace;
+      font-size: 0.88rem;
+    }
+
+    .status {
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(47, 111, 79, 0.10);
+      border: 1px solid rgba(47, 111, 79, 0.20);
+    }
+
+    .status strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .qr-box {
+      margin-top: 14px;
+      text-align: center;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .qr-box img {
+      max-width: 220px;
+      width: 100%;
+      height: auto;
+    }
+
+    .pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(215, 168, 74, 0.20);
+      color: #6e5317;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .danger {
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>Demo MFA com Python</h1>
+      <p>Use esta tela para testar o fluxo completo de autenticacao com senha + TOTP: criar usuario, configurar o autenticador, validar o QR Code e concluir o login com segundo fator.</p>
+      <span class="pill">API local em http://127.0.0.1:5000</span>
+    </section>
+
+    <div class="status">
+      <strong>Como usar</strong>
+      1. Crie um usuario. 2. Inicie o setup MFA. 3. Escaneie o QR Code no autenticador. 4. Valide o codigo OTP. 5. Faca login e finalize com MFA.
+    </div>
+
+    <section class="layout">
+      <article class="card">
+        <h2>1. Criar usuario</h2>
+        <p>Salva um usuario com senha protegida por hash.</p>
+        <form id="register-form">
+          <label for="register-username">Usuario</label>
+          <input id="register-username" name="username" placeholder="joao" required>
+          <label for="register-password">Senha</label>
+          <input id="register-password" name="password" type="password" placeholder="MinhaSenhaForte123!" required>
+          <button type="submit">Criar usuario</button>
+        </form>
+        <div id="register-result" class="result">Aguardando envio.</div>
+      </article>
+
+      <article class="card">
+        <h2>2. Iniciar setup MFA</h2>
+        <p>Gera o segredo TOTP, a URI de provisionamento e o QR Code.</p>
+        <form id="setup-form">
+          <label for="setup-username">Usuario</label>
+          <input id="setup-username" name="username" placeholder="joao" required>
+          <label for="setup-password">Senha</label>
+          <input id="setup-password" name="password" type="password" placeholder="MinhaSenhaForte123!" required>
+          <button type="submit">Gerar QR Code</button>
+        </form>
+        <div id="setup-result" class="result">Aguardando envio.</div>
+        <div id="qr-container" class="qr-box" style="display:none;">
+          <img id="qr-image" alt="QR Code do MFA">
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>3. Confirmar MFA</h2>
+        <p>Digite o codigo de 6 digitos exibido no aplicativo autenticador.</p>
+        <form id="verify-form">
+          <label for="verify-username">Usuario</label>
+          <input id="verify-username" name="username" placeholder="joao" required>
+          <label for="verify-otp">Codigo OTP</label>
+          <input id="verify-otp" name="otp_code" inputmode="numeric" placeholder="123456" required>
+          <button type="submit">Ativar MFA</button>
+        </form>
+        <div id="verify-result" class="result">Aguardando envio.</div>
+      </article>
+
+      <article class="card">
+        <h2>4. Login senha</h2>
+        <p>Valida usuario e senha e retorna o <code>challenge_id</code>.</p>
+        <form id="login-form">
+          <label for="login-username">Usuario</label>
+          <input id="login-username" name="username" placeholder="joao" required>
+          <label for="login-password">Senha</label>
+          <input id="login-password" name="password" type="password" placeholder="MinhaSenhaForte123!" required>
+          <button type="submit">Iniciar login</button>
+        </form>
+        <div id="login-result" class="result">Aguardando envio.</div>
+      </article>
+
+      <article class="card">
+        <h2>5. Login MFA</h2>
+        <p>Use o <code>challenge_id</code> retornado acima e um novo codigo OTP.</p>
+        <form id="login-mfa-form">
+          <label for="challenge-id">Challenge ID</label>
+          <input id="challenge-id" name="challenge_id" placeholder="Cole o challenge_id aqui" required>
+          <label for="login-otp">Codigo OTP</label>
+          <input id="login-otp" name="otp_code" inputmode="numeric" placeholder="654321" required>
+          <button type="submit">Concluir login</button>
+          <button type="button" class="secondary" id="copy-challenge">Usar ultimo challenge</button>
+        </form>
+        <div id="login-mfa-result" class="result">Aguardando envio.</div>
+      </article>
+
+      <article class="card">
+        <h2>Leitura rapida</h2>
+        <p>Se algo nao aparecer como esperado, confira estes pontos.</p>
+        <div class="result">- Abra sempre a raiz: http://127.0.0.1:5000/
+- O QR Code so aparece depois do setup MFA
+- O OTP muda a cada ~30 segundos
+- Para login MFA, use um codigo novo e vigente
+- Se errar varias vezes, o usuario pode ficar bloqueado temporariamente</div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    let lastChallengeId = "";
+
+    async function postJson(url, payload, resultId, onSuccess) {
+      const result = document.getElementById(resultId);
+      result.textContent = "Enviando...";
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        result.textContent = JSON.stringify(data, null, 2);
+
+        if (response.ok && onSuccess) {
+          onSuccess(data);
+        }
+      } catch (error) {
+        result.innerHTML = '<span class="danger">Falha na requisicao: ' + error.message + "</span>";
+      }
+    }
+
+    document.getElementById("register-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      await postJson("/register", {
+        username: form.username.value,
+        password: form.password.value
+      }, "register-result");
+    });
+
+    document.getElementById("setup-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      await postJson("/mfa/setup/initiate", {
+        username: form.username.value,
+        password: form.password.value
+      }, "setup-result", (data) => {
+        if (data.qr_code_base64) {
+          const qrContainer = document.getElementById("qr-container");
+          const qrImage = document.getElementById("qr-image");
+          qrImage.src = "data:image/png;base64," + data.qr_code_base64;
+          qrContainer.style.display = "block";
+        }
+      });
+    });
+
+    document.getElementById("verify-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      await postJson("/mfa/setup/verify", {
+        username: form.username.value,
+        otp_code: form.otp_code.value
+      }, "verify-result");
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      await postJson("/login", {
+        username: form.username.value,
+        password: form.password.value
+      }, "login-result", (data) => {
+        if (data.challenge_id) {
+          lastChallengeId = data.challenge_id;
+          document.getElementById("challenge-id").value = data.challenge_id;
+        }
+      });
+    });
+
+    document.getElementById("login-mfa-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      await postJson("/login/mfa", {
+        challenge_id: form.challenge_id.value,
+        otp_code: form.otp_code.value
+      }, "login-mfa-result");
+    });
+
+    document.getElementById("copy-challenge").addEventListener("click", () => {
+      document.getElementById("challenge-id").value = lastChallengeId;
+    });
+  </script>
+</body>
+</html>
