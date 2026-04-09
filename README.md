@@ -301,6 +301,28 @@ API disponivel em:
 
 `http://localhost:5000`
 
+## Como publicar no Render
+
+Este repositorio ja inclui o arquivo [render.yaml](/c:/Dev/python-mfa-demo/render.yaml) com a configuracao do servico.
+
+Pontos importantes:
+
+1. Crie o servico como `Web Service`, nao como `Static Site`.
+2. Garanta que o deploy esta usando a branch `main` deste repositorio.
+3. O comando de start deve subir o Flask com Gunicorn usando a porta do Render.
+4. A verificacao de saude deve responder em `GET /health`.
+
+Se o deploy concluir e a URL publica ainda mostrar apenas `Not Found`, isso normalmente indica um destes cenarios:
+
+- o Render publicou um commit antigo que ainda nao tinha a rota `/`
+- o servico criado no painel nao esta ligado a este repositorio
+- o tipo de servico foi criado incorretamente como site estatico
+
+Depois do deploy, valide estas URLs:
+
+- `/`
+- `/health`
+
 ## Como testar com curl
 
 ### Criar usuario

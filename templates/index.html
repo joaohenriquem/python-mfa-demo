@@ -178,7 +178,7 @@
     <section class="hero">
       <h1>Demo MFA com Python</h1>
       <p>Use esta tela para testar o fluxo completo de autenticacao com senha + TOTP: criar usuario, configurar o autenticador, validar o QR Code e concluir o login com segundo fator.</p>
-      <span class="pill">API local em http://127.0.0.1:5000</span>
+      <span class="pill">{{ service_name }} em {{ public_origin }}</span>
     </section>
 
     <div class="status">
@@ -259,7 +259,7 @@
       <article class="card">
         <h2>Leitura rapida</h2>
         <p>Se algo nao aparecer como esperado, confira estes pontos.</p>
-        <div class="result">- Abra sempre a raiz: http://127.0.0.1:5000/
+        <div class="result">- Abra sempre a raiz: {{ public_origin }}/
 - O QR Code so aparece depois do setup MFA
 - O OTP muda a cada ~30 segundos
 - Para login MFA, use um codigo novo e vigente

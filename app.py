@@ -33,7 +33,7 @@ class Challenge:
     created_at: float = field(default_factory=time.time)
 
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder="templates")
 
 ISSUER_NAME = os.getenv("MFA_ISSUER_NAME", "Python MFA Demo")
 ACCESS_TOKEN_TTL_SECONDS = int(os.getenv("ACCESS_TOKEN_TTL_SECONDS", "3600"))
@@ -80,7 +80,11 @@ def issue_access_token(username: str) -> str:
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return render_template(
+        "index.html",
+        public_origin=request.host_url.rstrip("/"),
+        service_name=os.getenv("RENDER_SERVICE_NAME", "python-mfa-demo"),
+    )
 
 
 @app.get("/health")
